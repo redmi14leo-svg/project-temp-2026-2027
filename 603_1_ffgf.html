@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>603班 | 2027 跨年倒數</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts: Noto Sans TC 營造乾淨俐落的普通字體 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500&family=Noto+Sans+TC:wght@200;300;400;500&display=swap" rel="stylesheet">
+    
+    <style>
+        /* 自訂樣式與動畫 */
+        :root {
+            --bg-dark: #06070a;
+            --accent-gold: #e5cfa3;
+            --accent-silver: #cbd5e1;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: #f8fafc;
+            font-family: 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* 細微的底片顆粒質感，讓畫面更具攝影與人文感，而非死板的純色 */
+        .noise-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 5;
+            opacity: 0.04;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        /* 背景畫布 (星空與煙火) */
+        #skyCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* 柔和的背景環境光 */
+        .ambient-glow {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 70vw;
+            height: 70vw;
+            max-width: 800px;
+            max-height: 800px;
+            background: radial-gradient(circle, rgba(229, 207, 163, 0.08) 0%, rgba(15, 23, 42, 0.04) 40%, rgba(6, 7, 10, 0) 70%);
+            z-index: 2;
+            pointer-events: none;
+            transition: opacity 2s ease;
+        }
+
+        /* 倒數數字字體 */
+        .countdown-number {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            font-variant-numeric: tabular-nums;
+            line-height: 0.9;
+            letter-spacing: -0.02em;
+            text-shadow: 0 0 40px rgba(229, 207, 163, 0.15);
+        }
+
+        /* 數字標籤 */
+        .countdown-label {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            letter-spacing: 0.35em;
+            color: rgba(203, 213, 225, 0.5);
+        }
+
+        /* 細微的呼吸動畫 */
+        @keyframes pulse-slow {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 0.9; }
+        }
+        .animate-pulse-slow {
+            animation: pulse-slow 4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        /* 進入畫面的淡入效果 */
+        .fade-in {
+            animation: fadeIn 1.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0;
+            transform: translateY(15px);
+        }
+
+        @keyframes fadeIn {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* 跨年後文字發光效果 */
+        .celebrate-text {
+            background: linear-gradient(135deg, #fff6e0 0%, #e5cfa3 50%, #c8a26a 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 60px rgba(229, 207, 163, 0.3);
+        }
+
+        /* 頂部與底部的極細飾線 */
+        .hairline {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(229, 207, 163, 0.3), transparent);
+        }
+
+        /* 同步表情符號飄升動畫 */
+        @keyframes floatUpEmoji {
+            0% {
+                transform: translate(-50%, 0) scale(0.6) rotate(0deg);
+                opacity: 0;
+            }
+            15% {
+                opacity: 1;
+                transform: translate(-50%, -25px) scale(1.15) rotate(-6deg);
+            }
+            50% {
+                transform: translate(calc(-50% + var(--drift, 15px)), -140px) scale(1) rotate(6deg);
+            }
+            100% {
+                transform: translate(calc(-50% - var(--drift, 15px)), -280px) scale(0.85) rotate(-4deg);
+                opacity: 0;
+            }
+        }
+        .floating-emoji {
+            position: fixed;
+            bottom: 85px;
+            font-size: 1.75rem;
+            pointer-events: none;
+            z-index: 40;
+            animation: floatUpEmoji 2.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.4));
+        }
+    </style>
+</head>
+<body class="w-full h-screen flex flex-col justify-between items-center relative">
+
+    <!-- 動態星空與煙火畫布 -->
+    <canvas id="skyCanvas"></canvas>
+
+    <!-- 背景環境微光 -->
+    <div class="ambient-glow" id="ambientGlow"></div>
+
+    <!-- 底片顆粒層 -->
+    <div class="noise-overlay"></div>
+
+    <!-- 主要內容區 -->
+    <main class="relative z-10 w-full h-full flex flex-col justify-between items-center py-10 px-6 sm:py-14 sm:px-12">
+        
+        <!-- 頂部：班級標題與年份 -->
+        <header class="w-full max-w-4xl flex flex-col items-center gap-4 fade-in" style="animation-delay: 0.2s;">
+            <h1 class="text-lg sm:text-xl md:text-2xl font-extralight tracking-[0.3em] text-slate-200/90 mt-1">
+                跨年倒數
+            </h1>
+        </header>
+
+        <!-- 中間：核心倒數計時器 -->
+        <section id="countdownSection" class="w-full max-w-5xl flex flex-col items-center justify-center fade-in" style="animation-delay: 0.5s;">
+            <div class="flex items-center justify-center gap-3 sm:gap-6 md:gap-10 w-full">
+                
+                <!-- 時 -->
+                <div class="flex flex-col items-center min-w-[70px] sm:min-w-[120px] md:min-w-[170px]">
+                    <span id="hours" class="countdown-number text-6xl sm:text-8xl md:text-[10.5rem] font-light text-[#f8f5f0]">
+                        00
+                    </span>
+                    <span class="countdown-label text-[10px] sm:text-xs mt-3 sm:mt-5">
+                        HRS
+                    </span>
+                </div>
+
+                <!-- 分隔冒號 -->
+                <div class="countdown-number text-4xl sm:text-6xl md:text-8xl font-light text-[#e5cfa3]/40 pb-6 sm:pb-10 animate-pulse-slow">
+                    :
+                </div>
+
+                <!-- 分 -->
+                <div class="flex flex-col items-center min-w-[70px] sm:min-w-[120px] md:min-w-[170px]">
+                    <span id="minutes" class="countdown-number text-6xl sm:text-8xl md:text-[10.5rem] font-light text-[#f8f5f0]">
+                        00
+                    </span>
+                    <span class="countdown-label text-[10px] sm:text-xs mt-3 sm:mt-5">
+                        MIN
+                    </span>
+                </div>
+
+                <!-- 分隔冒號 -->
+                <div class="countdown-number text-4xl sm:text-6xl md:text-8xl font-light text-[#e5cfa3]/40 pb-6 sm:pb-10 animate-pulse-slow">
+                    :
+                </div>
+
+                <!-- 秒 -->
+                <div class="flex flex-col items-center min-w-[70px] sm:min-w-[120px] md:min-w-[170px]">
+                    <span id="seconds" class="countdown-number text-6xl sm:text-8xl md:text-[10.5rem] font-light text-[#e5cfa3]">
+                        00
+                    </span>
+                    <span class="countdown-label text-[10px] sm:text-xs mt-3 sm:mt-5">
+                        SEC
+                    </span>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- 跨年後顯示的畫面 (預設隱藏) -->
+        <section id="newYearSection" class="hidden w-full max-w-4xl flex-col items-center justify-center text-center fade-in">
+            <div class="text-sm sm:text-base tracking-[0.5em] text-[#e5cfa3]/80 mb-4 font-light uppercase">
+                Happy New Year
+            </div>
+            <div class="countdown-number celebrate-text text-7xl sm:text-9xl md:text-[11rem] font-light leading-none">
+                2027
+            </div>
+            <p class="text-base sm:text-xl tracking-[0.35em] text-slate-200/80 font-extralight mt-8">
+                603班 新年快樂
+            </p>
+        </section>
+
+        <!-- 底部：當前年份與目標 -->
+        <footer class="w-full max-w-4xl flex flex-col items-center gap-3 fade-in" style="animation-delay: 0.8s;">
+            <!-- 小巧的表情符號同步互動列 -->
+            <div id="emojiBar" class="flex items-center gap-2 sm:gap-3 px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/[0.08] backdrop-blur-md mb-1">
+                <button data-emoji="🎉" class="emoji-btn text-base sm:text-lg p-1.5 rounded-full hover:bg-white/10 active:scale-90 transition-all duration-150 cursor-pointer" title="慶祝">🎉</button>
+                <button data-emoji="🔥" class="emoji-btn text-base sm:text-lg p-1.5 rounded-full hover:bg-white/10 active:scale-90 transition-all duration-150 cursor-pointer" title="超嗨">🔥</button>
+                <button data-emoji="❤️" class="emoji-btn text-base sm:text-lg p-1.5 rounded-full hover:bg-white/10 active:scale-90 transition-all duration-150 cursor-pointer" title="愛心">❤️</button>
+                <button data-emoji="✨" class="emoji-btn text-base sm:text-lg p-1.5 rounded-full hover:bg-white/10 active:scale-90 transition-all duration-150 cursor-pointer" title="閃亮">✨</button>
+                <button data-emoji="🥂" class="emoji-btn text-base sm:text-lg p-1.5 rounded-full hover:bg-white/10 active:scale-90 transition-all duration-150 cursor-pointer" title="乾杯">🥂</button>
+            </div>
+
+            <div class="hairline w-full max-w-xs opacity-60"></div>
+            <div class="flex items-center justify-between w-full max-w-xs text-[11px] sm:text-xs tracking-[0.3em] text-slate-400/70 font-light">
+                <span>2026.12.31</span>
+                <span class="text-[#e5cfa3]/70">→</span>
+                <span>2027.01.01</span>
+            </div>
+            <div class="text-[10px] tracking-[0.2em] text-slate-500/60 font-light mt-1">
+                By DettismMC
+            </div>
+        </footer>
+
+    </main>
+
+    <script>
+        /**
+         * 1. 倒數計時核心邏輯
+         * 自動計算距離下一個 1 月 1 日 00:00:00 的時間
+         */
+        const hoursEl = document.getElementById('hours');
+        const minutesEl = document.getElementById('minutes');
+        const secondsEl = document.getElementById('seconds');
+        const countdownSection = document.getElementById('countdownSection');
+        const newYearSection = document.getElementById('newYearSection');
+        const ambientGlow = document.getElementById('ambientGlow');
+
+        // 設定目標時間為 2027 年 1 月 1 日 00:00:00 (依據使用者本地時區)
+        const targetYear = 2027;
+        const targetDate = new Date(targetYear, 0, 1, 0, 0, 0).getTime();
+
+        let isNewYear = false;
+
+        function padZero(num) {
+            return String(num).padStart(2, '0');
+        }
+
+        function updateCountdown() {
+            const now = new Date().getTime();
+            const distance = targetDate - now;
+
+            if (distance <= 0) {
+                // 時間到，進入 2027 跨年狀態
+                if (!isNewYear) {
+                    isNewYear = true;
+                    countdownSection.classList.add('hidden');
+                    newYearSection.classList.remove('hidden');
+                    newYearSection.classList.add('flex');
+                    ambientGlow.style.background = 'radial-gradient(circle, rgba(229, 207, 163, 0.22) 0%, rgba(200, 162, 106, 0.06) 45%, rgba(6, 7, 10, 0) 75%)';
+                    // 觸發連續煙火慶祝
+                    launchCelebrationFireworks();
+                }
+                return;
+            }
+
+            // 計算總剩餘小時、分鐘、秒數 (不另外切出天數，符合「剩幾個小時」的純粹倒數)
+            const totalHours = Math.floor(distance / (1000 * 60 * 60));
+            const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+            hoursEl.textContent = padZero(totalHours);
+            minutesEl.textContent = padZero(minutes);
+            secondsEl.textContent = padZero(seconds);
+        }
+
+        // 每秒更新一次，並立即執行一次避免閃爍
+        updateCountdown();
+        const countdownInterval = setInterval(updateCountdown, 1000);
+
+
+        /**
+         * 2. 背景星空與精緻煙火特效 (Canvas)
+         * 點擊畫面任何地方也能施放一朵煙火，增加互動小驚喜
+         */
+        const canvas = document.getElementById('skyCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let width, height;
+        let stars = [];
+        let fireworks = [];
+        let particles = [];
+
+        function resizeCanvas() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            initStars();
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // 初始化質感星空粒子
+        function initStars() {
+            stars = [];
+            const starCount = Math.min(Math.floor((width * height) / 8000), 160);
+            for (let i = 0; i < starCount; i++) {
+                stars.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    radius: Math.random() * 1.2 + 0.2,
+                    alpha: Math.random() * 0.7 + 0.1,
+                    twinkleSpeed: Math.random() * 0.015 + 0.005,
+                    twinkleDir: Math.random() > 0.5 ? 1 : -1
+                });
+            }
+        }
+
+        // 煙火色彩盤 (高級香檳金、暖白、柔藍、淺玫瑰金)
+        const palette = [
+            '#e5cfa3',
+            '#fff4d6',
+            '#d4b483',
+            '#cbd5e1',
+            '#f2d0a4'
+        ];
+
+        class Firework {
+            constructor(sx, sy, tx, ty) {
+                this.x = sx;
+                this.y = sy;
+                this.tx = tx;
+                this.ty = ty;
+                this.distanceToTarget = Math.hypot(tx - sx, ty - sy);
+                this.distanceTraveled = 0;
+                this.coordinates = [];
+                this.coordinateCount = 3;
+                while (this.coordinateCount--) {
+                    this.coordinates.push([this.x, this.y]);
+                }
+                this.angle = Math.atan2(ty - sy, tx - sx);
+                this.speed = 3.5;
+                this.acceleration = 1.03;
+                this.color = palette[Math.floor(Math.random() * palette.length)];
+            }
+
+            update(index) {
+                this.coordinates.pop();
+                this.coordinates.unshift([this.x, this.y]);
+                this.speed *= this.acceleration;
+
+                const vx = Math.cos(this.angle) * this.speed;
+                const vy = Math.sin(this.angle) * this.speed;
+                this.distanceTraveled = Math.hypot(this.x + vx - this.coordinates[this.coordinates.length - 1][0], this.y + vy - this.coordinates[this.coordinates.length - 1][1]);
+
+                if (this.y <= this.ty || Math.hypot(this.tx - this.x, this.ty - this.y) < 12) {
+                    createParticles(this.tx, this.ty, this.color);
+                    fireworks.splice(index, 1);
+                } else {
+                    this.x += vx;
+                    this.y += vy;
+                }
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.moveTo(this.coordinates[this.coordinates.length - 1][0], this.coordinates[this.coordinates.length - 1][1]);
+                ctx.lineTo(this.x, this.y);
+                ctx.strokeStyle = this.color;
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+            }
+        }
+
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.coordinates = [];
+                this.coordinateCount = 4;
+                while (this.coordinateCount--) {
+                    this.coordinates.push([this.x, this.y]);
+                }
+                this.angle = Math.random() * Math.PI * 2;
+                this.speed = Math.random() * 5 + 1;
+                this.friction = 0.96;
+                this.gravity = 0.04;
+                this.color = color;
+                this.alpha = 1;
+                this.decay = Math.random() * 0.015 + 0.008;
+            }
+
+            update(index) {
+                this.coordinates.pop();
+                this.coordinates.unshift([this.x, this.y]);
+                this.speed *= this.friction;
+                this.x += Math.cos(this.angle) * this.speed;
+                this.y += Math.sin(this.angle) * this.speed + this.gravity;
+                this.alpha -= this.decay;
+
+                if (this.alpha <= this.decay) {
+                    particles.splice(index, 1);
+                }
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.moveTo(this.coordinates[this.coordinates.length - 1][0], this.coordinates[this.coordinates.length - 1][1]);
+                ctx.lineTo(this.x, this.y);
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.strokeStyle = this.color;
+                ctx.lineWidth = 1.2;
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        function createParticles(x, y, color) {
+            const count = 45;
+            for (let i = 0; i < count; i++) {
+                particles.push(new Particle(x, y, color));
+            }
+        }
+
+        // 點擊畫面任何地方施放煙火 (忽略點擊表情符號列的時候)
+        window.addEventListener('click', (e) => {
+            if (e.target.closest('#emojiBar')) return;
+            fireworks.push(new Firework(width / 2, height, e.clientX, e.clientY));
+        });
+
+        // 顯示飄升表情符號的視覺函式
+        function spawnEmoji(emoji) {
+            const el = document.createElement('div');
+            el.className = 'floating-emoji';
+            el.textContent = emoji;
+            const randomLeft = 18 + Math.random() * 64; // 螢幕水平 18% ~ 82%
+            const drift = (Math.random() - 0.5) * 40;
+            el.style.left = `${randomLeft}%`;
+            el.style.setProperty('--drift', `${drift}px`);
+            document.body.appendChild(el);
+            setTimeout(() => {
+                el.remove();
+            }, 2800);
+        }
+
+        // 動畫主迴圈
+        let tick = 0;
+        function animate() {
+            requestAnimationFrame(animate);
+            tick++;
+
+            // 拖影清除效果
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.fillStyle = 'rgba(6, 7, 10, 0.22)';
+            ctx.fillRect(0, 0, width, height);
+
+            // 繪製星空
+            for (let i = 0; i < stars.length; i++) {
+                const s = stars[i];
+                s.alpha += s.twinkleSpeed * s.twinkleDir;
+                if (s.alpha >= 0.85 || s.alpha <= 0.1) {
+                    s.twinkleDir *= -1;
+                }
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(248, 245, 240, ${s.alpha})`;
+                ctx.fill();
+            }
+
+            // 跨年前偶爾放一朵零星遠處煙火增添氣氛
+            if (!isNewYear && tick % 320 === 0) {
+                launchRandomFirework();
+            }
+
+            // 更新並繪製煙火
+            ctx.globalCompositeOperation = 'lighter';
+            for (let i = fireworks.length - 1; i >= 0; i--) {
+                fireworks[i].draw();
+                fireworks[i].update(i);
+            }
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                particles[i].draw();
+                particles[i].update(i);
+            }
+        }
+
+        window.onload = function() {
+            resizeCanvas();
+            animate();
+        };
+    </script>
+
+    <!-- 即時同步表情符號功能 -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+        let db = null;
+        let currentUser = null;
+        let isInitialLoad = true;
+        const pageOpenTime = Date.now();
+
+        async function initSync() {
+            if (!firebaseConfig) return;
+            try {
+                const app = initializeApp(firebaseConfig);
+                const auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
+                }
+
+                if (!currentUser) return;
+
+                // 監聽所有人送出的表情符號，實現畫面同步
+                const reactionsRef = collection(db, 'artifacts', appId, 'public', 'data', 'class603_reactions');
+                onSnapshot(reactionsRef, (snapshot) => {
+                    if (isInitialLoad) {
+                        isInitialLoad = false;
+                        return;
+                    }
+                    snapshot.docChanges().forEach((change) => {
+                        if (change.type === 'added') {
+                            const data = change.doc.data();
+                            // 只顯示開啟網頁後的新互動，避免一次湧出舊資料
+                            if (data && data.emoji && data.timestamp >= pageOpenTime - 2000) {
+                                // 若是自己剛按的，已在本地即時顯示過，避免重複飄出
+                                if (data.senderId !== currentUser.uid) {
+                                    window.spawnEmoji && window.spawnEmoji(data.emoji);
+                                }
+                            }
+                        }
+                    });
+                }, (error) => {
+                    console.error("Sync listener error:", error);
+                });
+            } catch (err) {
+                console.error("Sync init error:", err);
+            }
+        }
+
+        // 綁定表情符號按鈕點擊事件
+        document.querySelectorAll('.emoji-btn').forEach((btn) => {
+            btn.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                const emoji = btn.getAttribute('data-emoji');
+                // 本地立即顯示，零延遲
+                if (typeof spawnEmoji === 'function') {
+                    spawnEmoji(emoji);
+                }
+                // 同步發送給所有正在看網站的人
+                if (db && currentUser) {
+                    try {
+                        const reactionsRef = collection(db, 'artifacts', appId, 'public', 'data', 'class603_reactions');
+                        await addDoc(reactionsRef, {
+                            emoji: emoji,
+                            senderId: currentUser.uid,
+                            timestamp: Date.now()
+                        });
+                    } catch (err) {
+                        console.error("Failed to sync emoji:", err);
+                    }
+                }
+            });
+        });
+
+        initSync();
+    </script>
+</body>
+</html>
